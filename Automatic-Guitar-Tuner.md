@@ -403,3 +403,10 @@ With this code the collected and converted digital values are being streamed to 
 The final code containing all the previous procedures is presented as the following code:
 
 [FinalPython.txt](https://github.com/user-attachments/files/17116969/FinalPython.txt)
+
+
+# Images of Our Final Design
+
+![content](https://github.com/user-attachments/assets/6dedc134-8ac4-484c-9198-5ec11f485b0d)
+![content](https://github.com/user-attachments/assets/e9a5750e-149b-4dbc-985a-8576903c9be9)
+![content](https://github.com/user-attachments/assets/7a506576-4230-4517-92c6-769ffa2b5f5a)
