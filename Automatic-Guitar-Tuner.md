@@ -154,3 +154,142 @@ SET password = :pass
 WHERE `e-mail` = :useremail;
 
 //this code is for change the password
+
+
+# Java Code
+
+To establish a connection with the Pi and run the desired python program from our Java App, we used a SSH connection to connect the Java App to the Pi. With the SSH we can connect to the Raspberry Pi and execute a python script on this server. The following Method is how this was achieved:
+
+public void startSSHAndRunPython() {
+        int sshPort = 22; // Default SSH port
+
+        try {
+            JSch jsch = new JSch();
+            Session session = jsch.getSession(user, host, sshPort);
+            session.setPassword(password);
+
+            java.util.Properties config = new java.util.Properties();
+            config.put("StrictHostKeyChecking", "no");
+            session.setConfig(config);
+
+            session.connect();
+
+            ChannelExec channel = (ChannelExec) session.openChannel("exec");
+            channel.setCommand("python3 " + pythonScriptPath);
+
+            channel.connect();
+            
+            Thread.sleep(2000);
+            channel.disconnect();
+            session.disconnect();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+language-text
+
+
+Data Stream from Python Socket
+
+Once SSH connection is made, a method is then used to connect to the Python Server to receive the frequency from the python script. This method is called startClient(), and implements Threads and Streams. The use of Threads was necessary to receive data while updating the GUI, as a loop was required to keep the Socket connection. This meant there would be an issue with the GUI refreshing with every updated frequency value, as such a Thread was needed to run the GUI and python script Asynchronously. As for the Stream, this was utilized to receive data from the python code easily. Once properly tuned or canceled, the Thread for the frequency input would be ended using the stopClient() method. It was important that two way communication between the python code and java code was possible, as instructions from both codes would be needed to execute our vision for the tuner properly. Below is the code for the two methods:
+
+public void startClient(double desiredFrequency) {
+        if (executor == null || executor.isShutdown()) {
+            executor = Executors.newSingleThreadExecutor(); // this runs our data collection as a separate thread to main GUI thread
+            //executor now runs asynchronously to GUI thread but updates frequency data via stream
+            executor.submit(() -> {
+                //submit just activates executor Thread
+                try (Socket socket = new Socket(host, port);
+                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream())); //our input stream
+                     PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+
+                    out.println(desiredFrequency);
+
+                    String fromServer;
+                    int correctFrequencyCounter = 0; // Counter for "done" frequencies
+                    while ((fromServer = in.readLine()) != null) {
+                        if ("done".equals(fromServer)) {
+                            displayFrequency.setText("Success");
+                            Clicked = true;
+                            StartBotton.setBackground(Color.GREEN);
+                            StartBotton.setText("Tune");
+                            break;
+                        }
+                        if (Thread.currentThread().isInterrupted()) {
+                            // Clean up and break the loop
+                            break;
+                        }
+
+                        // Use the frequency (or "done" notification) as before
+                        String finalFromServer = fromServer;
+                        SwingUtilities.invokeLater(() -> {
+                            System.out.println("Frequency: " + finalFromServer);
+                            setCurrentFreq(Double.parseDouble(finalFromServer.replace("done", "0"))); // Handle "done"
+                            setTargetValue(Double.parseDouble(finalFromServer.replace("done", "0"))); // Handle "done"
+                            displayFrequency.setText(finalFromServer + " Hz");
+                            double doubleNum = Double.parseDouble(finalFromServer);
+                            int intNum = (int) doubleNum;
+                            if (target-5<intNum&&intNum<target+5)
+                            {
+                                displayFrequency.setForeground(Color.GREEN);
+                                displayFrequency.setText(finalFromServer + " Hz");
+                            }
+                            else {
+                                displayFrequency.setForeground(Color.RED);
+                                displayFrequency.setText(finalFromServer + " Hz");
+                            }
+                        });
+                    }
+                } catch (IOException e) {
+                    SwingUtilities.invokeLater(() -> {
+                        System.out.println("Client exception: " + e.getMessage());
+                        e.printStackTrace();
+                    });
+                } finally {
+                    executor.shutdownNow();
+                    executor = null;
+                }
+            });
+        }
+    }
+    public void stopClient() {
+        if (executor != null) {
+            try {
+                if (out != null) {
+                    out.println("shutdown"); // Send "shutdown" command to server
+                    out.flush(); // Ensure the command is sent immediately
+                    out.close(); // Close the PrintWriter
+                }
+                // It's safe to attempt to close the socket even if it's already closed
+                if (socket != null) {
+                    socket.close(); // Close the socket
+                }
+            } catch (IOException e) {
+                e.printStackTrace();
+            } finally {
+                executor.shutdownNow(); // Attempt to stop all tasks
+                executor = null;
+                try {
+                    if (!executor.awaitTermination(5, TimeUnit.SECONDS)) {
+                        System.out.println("Executor did not terminate in the specified time.");
+                        // List running tasks and other application-specific cleanup.
+                    }
+                } catch (InterruptedException ie) {
+                    // Re-assert the thread's interrupted status
+                    Thread.currentThread().interrupt();
+                }
+            }
+        }
+    }
+
+language-text
+
+## Build up the App
+
+Design the all the component
+Put all the component in the correct layout (GUI designer)
+Add action-listener for the component
+Make requests to/ read from  the database
+
+the main code contain many class for the different frame, there are more detail in the UML diagram. The key point is how to build the layout and also how to make the dashboard to spin related to the Java input through the Java swing also. Also in order to make the frame more intuitive to understand, we use the GUI designer to design the layout of the frame. Moreover, for connecting the database, we manage to insert and change the data from the database, also we can check whether the login password is correct from the database.
