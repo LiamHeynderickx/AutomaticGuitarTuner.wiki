@@ -381,3 +381,25 @@ public class ActivatePy {
         activator.startClient();
     }
 }
+
+
+# Python Code
+
+
+
+Here is the Python code present within the project, presented step by step in order of development.
+
+## Code to detect Frequency (signalprocess.py):
+This is the complete python code made that allows us to accurately collect the reading of a Frequency at one instance. It returns only one value of Frequency. This was achieved using the MCP3008 and numpy libraries. The MCP3008 (our ADC)  receives input as voltages (analog input) which is then converted to digital values, which is then stored into an Array voltage_samples[]. The analog data is sampled continuously until it reached a set number of samples. FFT(Fast Fourier Transform) is then performed on this array using the numpy library, and the peak magnitude collected provides the dominant Frequency, which is the desired value.
+
+
+    
+## Loop of signalprocess.py to create Data Stream for Application (signalprocloop.py)
+To create a continuous collection of Frequencies so that the motor could turn the Guitar knobs accordingly with Frequency, I would need to loop the existing code. This was achieved with a simple while loop.
+    
+## Create Socket Connection to Stream Data from Python to Java Class (signcalprocsocket.py)
+With this code the collected and converted digital values are being streamed to the java app. To do this we make a connection between the python code's readings and the Java Class. This is done using a Socket connection. It sets up a TCP server that listens for incoming connections on a specified host and port. This host is 0.0.0.0 and the port 12345. This combination ensures that the server accepts connections from any available network interface on the Raspberry Pi. The host 0.0.0.0 represents all available interfaces. Once the connection is made, the readings from the Frequency detection is being send over the TCP connection to the Java App.
+
+The final code containing all the previous procedures is presented as the following code:
+
+[FinalPython.txt](https://github.com/user-attachments/files/17116969/FinalPython.txt)
