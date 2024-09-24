@@ -293,3 +293,91 @@ Add action-listener for the component
 Make requests to/ read from  the database
 
 the main code contain many class for the different frame, there are more detail in the UML diagram. The key point is how to build the layout and also how to make the dashboard to spin related to the Java input through the Java swing also. Also in order to make the frame more intuitive to understand, we use the GUI designer to design the layout of the frame. Moreover, for connecting the database, we manage to insert and change the data from the database, also we can check whether the login password is correct from the database.
+
+
+# Activating the RaspberryPi
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.Session;
+import com.jcraft.jsch.ChannelExec;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.net.Socket;
+
+public class ActivatePy {
+    private String host;
+    private int port;
+    private String user;
+    private String password;
+    private String pythonScriptPath;
+
+    public ActivatePy(String host, int port, String user, String password, String pythonScriptPath) {
+        this.host = host;
+        this.port = port;
+        this.user = user;
+        this.password = password;
+        this.pythonScriptPath = pythonScriptPath;
+    }
+
+    public void startSSHAndRunPython() {
+        int sshPort = 22; // Default SSH port
+
+        try {
+            JSch jsch = new JSch();
+            Session session = jsch.getSession(user, host, sshPort);
+            session.setPassword(password);
+
+            java.util.Properties config = new java.util.Properties();
+            config.put("StrictHostKeyChecking", "no");
+            session.setConfig(config);
+
+            session.connect();
+
+            ChannelExec channel = (ChannelExec) session.openChannel("exec");
+            channel.setCommand("python3 " + pythonScriptPath);
+
+            channel.connect();
+
+            // Give the Python script some time to start up and begin listening
+            //could maybe change
+            Thread.sleep(5000);
+
+            channel.disconnect();
+            session.disconnect();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public void startClient() {
+        try (Socket socket = new Socket(host, port);
+             BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+             PrintWriter out = new PrintWriter(socket.getOutputStream(), true)) {
+
+            String fromServer;
+            while ((fromServer = in.readLine()) != null) {
+                System.out.println("Frequency: " + fromServer);
+            }
+        } catch (IOException e) {
+            System.out.println("Client exception: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    public static void main(String[] args) {
+        String host = "192.168.137.67"; // Raspberry Pi's IP
+        int port = 12345;
+        String user = "student";
+        String password = "student"; // Use SSH keys for better security in production
+        String pythonScriptPath = "/home/student/IB2/active/signalprocsocket.py";
+
+        ActivatePy activator = new ActivatePy(host, port, user, password, pythonScriptPath);
+
+        // Start the Python script via SSH first
+        activator.startSSHAndRunPython();
+
+        // Then start the client socket to listen for the data
+        activator.startClient();
+    }
+}
