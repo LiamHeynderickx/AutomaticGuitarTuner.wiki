@@ -1,4 +1,4 @@
-# Welcome to the AutomaticGuitarTuner wiki!
+Welcome to the AutomaticGuitarTuner wiki!
 
 
 # Project Proposal
